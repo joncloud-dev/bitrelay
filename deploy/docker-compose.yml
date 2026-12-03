@@ -1,0 +1,24 @@
+# Local / school IT self-host. Uses the public iotcore image + Bitrelay add-on.
+# Do not point this at production Fly apps without changing the app name.
+services:
+  classroom:
+    image: ghcr.io/joncloud-dev/oscore-server:latest
+    restart: unless-stopped
+    environment:
+      PB_OSCORE_KEK: "${PB_OSCORE_KEK:?set PB_OSCORE_KEK (openssl rand -hex 32)}"
+      BITRELAY_SINGLE_TENANT: "${BITRELAY_SINGLE_TENANT:-1}"
+      OSCORE_COAP_ADDR: ":5683"
+      PB_HOOKS_DIR: /pb_hooks
+      PB_JS_MIGRATIONS_DIR: /pb_migrations
+      PB_PUBLIC_DIR: /pb_public
+    ports:
+      - "8090:8090/tcp"
+      - "5683:5683/udp"
+    volumes:
+      - pb_data:/pb_data
+      - ../server/pb_hooks:/pb_hooks:ro
+      - ../server/pb_migrations:/pb_migrations:ro
+      - ../server/pb_public:/pb_public:ro
+
+volumes:
+  pb_data:

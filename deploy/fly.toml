@@ -1,0 +1,49 @@
+# Template for a Fly.io classroom instance — NOT oscore-poc (production).
+# Deploy from the bitrelay/ directory after creating the app, volume, IPv4,
+# and PB_OSCORE_KEK secret:
+#   fly apps create <your-app-name>
+#   fly volumes create pb_data --region ams --size 1
+#   fly ips allocate-v4
+#   fly secrets set PB_OSCORE_KEK=$(openssl rand -hex 32)
+#   fly deploy -c deploy/fly.toml
+app = "bitrelay-classroom-example"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # On Fly, UDP services MUST bind to fly-global-services, not 0.0.0.0.
+  OSCORE_COAP_ADDR = "fly-global-services:5683"
+  BITRELAY_SINGLE_TENANT = "0"
+  PB_RETENTION_DAYS = "90"
+
+[mounts]
+  source = "pb_data"
+  destination = "/pb_data"
+
+[http_service]
+  internal_port = 8090
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "get"
+    path = "/api/health"
+
+# CoAP/OSCORE over UDP. Fly requires a paired TCP handler on the same port.
+[[services]]
+  internal_port = 5683
+  protocol = "udp"
+  [[services.ports]]
+    port = 5683
+
+[[services]]
+  internal_port = 5683
+  protocol = "tcp"
+  [[services.ports]]
+    port = 5683

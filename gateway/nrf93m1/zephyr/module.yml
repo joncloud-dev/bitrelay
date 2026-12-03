@@ -1,0 +1,4 @@
+name: bitrelay_gateway
+build:
+  cmake: .
+  kconfig: Kconfig

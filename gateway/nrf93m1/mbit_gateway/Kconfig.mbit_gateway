@@ -1,0 +1,37 @@
+#
+# Copyright (c) 2026 Nordic Semiconductor ASA
+#
+# SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+#
+
+menuconfig APP_MBIT_GATEWAY
+	bool "micro:bit classroom gateway relay"
+	depends on APP_MBIT_RADIO
+	depends on APP_CLOUD
+	default y
+	help
+	  Queues classroom request radio frames ('J') and batches them to the
+	  cloud server's POST /g while connected. Downlink response frames
+	  ('K') are retransmitted on the micro:bit radio.
+
+if APP_MBIT_GATEWAY
+
+config APP_MBIT_GATEWAY_QUEUE_LEN
+	int "Queued classroom frames before drop"
+	default 32
+
+config APP_MBIT_GATEWAY_FLUSH_INTERVAL_SECONDS
+	int "POST /g interval while connected (seconds)"
+	default 15
+
+config APP_MBIT_GATEWAY_FLUSH_DELAY_MS
+	int "POST /g delay after the first queued frame (ms)"
+	default 500
+	help
+	  Lets a few frames batch up while keeping the response round trip short.
+
+module = APP_MBIT_GATEWAY
+module-str = micro:bit gateway
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # APP_MBIT_GATEWAY

@@ -1,0 +1,62 @@
+#
+# Copyright (c) 2026 Nordic Semiconductor ASA
+#
+# SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+#
+
+menuconfig APP_MBIT_RADIO
+	bool "BBC micro:bit radio"
+	depends on SOC_SERIES_NRF54L
+	depends on !MPSL
+	select NRF_SYS_EVENT
+	help
+	  Drives the nRF54L15 RADIO directly to receive and send BBC micro:bit
+	  MakeCode radio packets (CODAL datagrams). Needs exclusive use of the
+	  RADIO, so it cannot coexist with BLE or anything else using MPSL.
+
+if APP_MBIT_RADIO
+
+config APP_MBIT_RADIO_GROUP
+	int "Radio group"
+	range 0 255
+	default 0
+	help
+	  Matches radio.setGroup() on the micro:bits.
+
+config APP_MBIT_RADIO_BAND
+	int "Frequency band"
+	range 0 83
+	default 7
+	help
+	  Matches radio.setFrequencyBand() on the micro:bits (2400 + band MHz).
+
+config APP_MBIT_RADIO_MAXLEN
+	int "RADIO MAXLEN (bytes after length field)"
+	range 32 254
+	default 64
+	help
+	  CODAL MICROBIT_RADIO_MAX_PACKET_SIZE on the micro:bit must match for
+	  Bitrelay OSCORE frames (~60 B). Stock MakeCode uses 32.
+
+config APP_MBIT_RADIO_AUTOSTART
+	bool "Start receiving at boot"
+
+config APP_MBIT_RADIO_RX_QUEUE_LEN
+	int "Received packets queued between the ISR and the workqueue"
+	default 8
+
+config APP_MBIT_RADIO_LOG_RX
+	bool "Log every received packet"
+	default y
+
+config APP_MBIT_RADIO_SHELL
+	bool "mbit shell command"
+	default y if SHELL
+	select HWINFO
+	select CRC
+
+module = APP_MBIT_RADIO
+module-str = micro:bit radio
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # APP_MBIT_RADIO

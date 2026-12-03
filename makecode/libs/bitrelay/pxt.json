@@ -1,0 +1,39 @@
+{
+    "name": "bitrelay",
+    "description": "Send sensor readings to your classroom server over a cellular gateway (OSCORE on micro:bit radio)",
+    "version": "0.2.0",
+    "license": "MIT",
+    "dependencies": {
+        "core": "*",
+        "radio": "*"
+    },
+    "files": [
+        "README.md",
+        "bitrelay.ts",
+        "shims.d.ts",
+        "enums.d.ts",
+        "bitrelay.cpp",
+        "jc.h",
+        "jc_int.h",
+        "jc_aes.cpp",
+        "jc_cbor.cpp",
+        "jc_ccm.cpp",
+        "jc_class.cpp",
+        "jc_cmd.cpp",
+        "jc_oscore.cpp",
+        "jc_sha256.cpp",
+        "jc_util.cpp"
+    ],
+    "testFiles": [
+        "test.ts"
+    ],
+    "supportedTargets": [
+        "microbit"
+    ],
+    "public": true,
+    "yotta": {
+        "config": {
+            "MICROBIT_RADIO_MAX_PACKET_SIZE": 64
+        }
+    }
+}

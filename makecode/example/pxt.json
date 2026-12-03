@@ -1,0 +1,17 @@
+{
+    "name": "bitrelay-outdoor-logger",
+    "version": "0.1.0",
+    "description": "Example classroom telemetry via an nRF93M1 DK gateway",
+    "dependencies": {
+        "core": "*",
+        "radio": "*",
+        "bitrelay": "file:../libs/bitrelay"
+    },
+    "files": [
+        "main.ts"
+    ],
+    "supportedTargets": [
+        "microbit"
+    ],
+    "preferredEditor": "tsprj"
+}

@@ -1,0 +1,9 @@
+{
+    "name": "pxt-bitrelay-workspace",
+    "description": "Workspace for the Bitrelay MakeCode extension and examples",
+    "dependencies": {
+        "bitrelay": "file:libs/bitrelay"
+    },
+    "files": [],
+    "preferredEditor": "tsprj"
+}

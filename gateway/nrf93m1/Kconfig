@@ -1,0 +1,6 @@
+menu "Bitrelay classroom gateway"
+
+rsource "mbit_radio/Kconfig.mbit_radio"
+rsource "mbit_gateway/Kconfig.mbit_gateway"
+
+endmenu
