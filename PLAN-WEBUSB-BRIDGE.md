@@ -35,7 +35,7 @@ student micro:bits ──radio 'J'──▶ bridge micro:bit ──USB serial (h
 
 ## Phase 1 — Server: HTTPS relay endpoint (core repo + bitrelay hook)
 
-**Status 2026-12-12: implemented, tests green, not yet released/deployed.**
+**Status 2026-12-12: DONE. Core d98bd94 → v0.1.0-preview.19, deployed to bitrelay.fly.dev; gate passed (anon 401, superuser 200 `{"responses":[]}`). Empty batch is 400 by design.**
 Core: `deviceapi.RelayBatch` + `RelaySource` (shared by `/g`), `relay_http.go`
 (`POST /api/microbit/relay`, JSON base64), `MICROBIT_RELAY_RULE` env filter on the auth record
 (superusers bypass), `MICROBIT_BRIDGE_BATCHES_PER_MIN` (default 120/user), migration
