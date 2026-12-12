@@ -1,0 +1,17 @@
+{
+    "name": "bitrelay-bridge",
+    "version": "0.1.0",
+    "description": "USB bridge micro:bit for Bitrelay: relays student radio frames to the server through a web page",
+    "dependencies": {
+        "core": "*",
+        "radio": "*",
+        "bitrelay": "file:../libs/bitrelay"
+    },
+    "files": [
+        "main.ts"
+    ],
+    "supportedTargets": [
+        "microbit"
+    ],
+    "preferredEditor": "tsprj"
+}

@@ -25,6 +25,19 @@ a class in the teacher UI (about 42 base32 characters), not the 4-hex class id.
   teacher UI, delivered with the reply to the next reading and acknowledged automatically.
   Keep names and values short (about 28 bytes together).
 
+- `bitrelay bridge || group …` — turn this micro:bit into a **USB bridge** instead of a
+  student device: it forwards every student `'J'` frame it hears to the computer or phone
+  it is plugged into, and transmits the `'K'` replies. It holds no keys (frames are
+  end-to-end OSCORE). A prebuilt hex is served as `/bitrelay-bridge.hex`; the project is
+  `makecode/bridge/`. Do not combine with `bitrelay start`.
+
+  USB serial line protocol (115200 8N1, one `\n`-terminated line each):
+  bridge → host `J <hex frame> <rssi>` and `I <version> <group>`; host → bridge
+  `K <hex frame>` (≤61 bytes), `G <0..255>` (set group, answers `I`) and `?` (answers `I`).
+  Other lines are ignored. The bridge reads CODAL datagrams directly because
+  `radio.readRawPacket` zero-pads and loses the frame length, which the server needs.
+  `test/bridge-host.py` is a desktop host (pyserial) that relays to `POST /api/microbit/relay`.
+
 The extension owns `radio.onDataReceived`, so it cannot be combined with standard
 `on radio received` blocks. It uses radio band 7, matching the gateway default.
 

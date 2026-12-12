@@ -191,6 +191,36 @@ bool _downlink(Buffer raw) {
     return false;
 }
 
+/*
+ * USB bridge: exact-length radio datagrams. radio.readRawPacket zero-pads to the
+ * maximum packet size and drops the length, but the server needs the exact 'J'
+ * frame (its ciphertext has no length field), so the bridge reads CODAL directly.
+ */
+static int bridgeLastRssi;
+
+/** Next queued datagram with its exact length, or an empty buffer. */
+//%
+Buffer _bridgeRead() {
+    PacketBuffer p = uBit.radio.datagram.recv();
+    if (p == PacketBuffer::EmptyPacket || p.length() <= 0)
+        return mkBuffer(NULL, 0);
+    bridgeLastRssi = p.getRSSI();
+    return mkBuffer(p.getBytes(), p.length());
+}
+
+/** RSSI (dBm) of the datagram last returned by _bridgeRead. */
+//%
+int _bridgeRssi() {
+    return bridgeLastRssi;
+}
+
+/** Transmits buf as one datagram, byte for byte (at most JC_FRAME_MAX bytes). */
+//%
+void _bridgeSend(Buffer buf) {
+    if (buf->length > 0 && buf->length <= JC_FRAME_MAX)
+        uBit.radio.datagram.send(buf->data, buf->length);
+}
+
 #else
 
 //%
@@ -241,6 +271,20 @@ TNumber _commandNumber(int i) {
 //%
 String _commandText(int i) {
     return mkString("", -1);
+}
+
+//%
+Buffer _bridgeRead() {
+    return mkBuffer(NULL, 0);
+}
+
+//%
+int _bridgeRssi() {
+    return 0;
+}
+
+//%
+void _bridgeSend(Buffer buf) {
 }
 
 #endif

@@ -1,6 +1,6 @@
 {
     "name": "bitrelay",
-    "description": "Send sensor readings to your classroom server over a cellular gateway (OSCORE on micro:bit radio)",
+    "description": "Send sensor readings to your classroom server through a cellular gateway or a USB bridge micro:bit (OSCORE on micro:bit radio)",
     "version": "0.2.0",
     "license": "MIT",
     "dependencies": {
@@ -10,6 +10,7 @@
     "files": [
         "README.md",
         "bitrelay.ts",
+        "bridge.ts",
         "shims.d.ts",
         "enums.d.ts",
         "bitrelay.cpp",

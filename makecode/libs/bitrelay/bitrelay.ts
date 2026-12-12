@@ -4,7 +4,7 @@
  */
 
 //% weight=95 color="#0c6c99" icon="\uf1eb"
-//% groups=['Setup', 'Send', 'Receive']
+//% groups=['Setup', 'Send', 'Receive', 'Bridge']
 namespace bitrelay {
     const CONNECTED_MS = 120000
     let lastAck = -CONNECTED_MS
