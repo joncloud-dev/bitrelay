@@ -104,8 +104,8 @@ instead of an env (above); the `/api/bitrelay/commands` budget check is duplicat
 moved; llms.txt at `/api/v1/llms.txt` (not the site root, which belongs to the add-on's pb_public);
 device lookup also accepts the 5-letter friendly name / hw_id; readings paging is by telemetry row,
 so a page can run a few readings past `limit`. Gate: `dashboard.html` (Phase 2 starter) charted
-history + live SSE against a local server fed with simulated telemetry. Release `v0.1.0-preview.20`
-pending.**
+history + live SSE against a local server fed with simulated telemetry. Released core
+60577b8 → `v0.1.0-preview.20`.**
 
 1. Migration `api_keys`; mint, list and revoke endpoints; `MICROBIT_CLASS_ACCESS_RULE`.
 2. Package `internal/platform/classdata`: query functions (classes, devices with latest + online +
@@ -125,8 +125,9 @@ from `file://` charts live readings via SSE.
 
 ### Phase 2 — Bitrelay: teacher UI + prompt kit, deploy
 
-**Status 2026-12-12: built and checked in Chrome against a local server (key create/list, prompt
-copy, starter dashboard live). Not deployed; LLM gate (real Claude/ChatGPT output) pending.**
+**Status 2026-12-12: built, checked in Chrome against a local server (key create/list, prompt
+copy, starter dashboard live), deployed to bitrelay.fly.dev (bitrelay 8731bb4, iotcore preview.20;
+smoke: llms.txt, 401s, CORS, `class_api: true`). LLM gate (real Claude/ChatGPT output) pending.**
 `pb_public/dashboard.js` card ("Build your own dashboard", shown when config `class_api: true`),
 `pb_public/dashboard.html` starter page, Name column (5-letter friendly name) in the class table,
 `docs/dashboards.md`. The copied prompt embeds the full llms.txt and **never contains the key**: the

@@ -5,7 +5,7 @@
     "dependencies": {
         "core": "*",
         "radio": "*",
-        "bitrelay": "file:../libs/bitrelay"
+        "bitrelay": "github:joncloud-dev/pxt-bitrelay#v0.2.0"
     },
     "files": [
         "main.ts"

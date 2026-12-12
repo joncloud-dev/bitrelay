@@ -8,7 +8,7 @@ Planned follow-ups that were intentionally left out of the initial Bitrelay spli
 
 #### Current behavior
 - A single gateway forwards frames from **multiple classes** at once as long as they share the gateway's radio `group` (default `0`) and `band` (default `7`, 2407 MHz). The gateway is class-agnostic; the server decrypts and routes each `'J'` frame by child serial + class key, and micro:bits only accept `'K'` replies that authenticate with their own class key and pending PIV.
-- **MakeCode (`makecode/libs/bitrelay/bitrelay.ts`):** `group` is already an optional parameter on `bitrelay start class <code...> [group <0..255>]`. `band` is fixed at `7` (can be overridden today by calling MakeCode's `radio set frequency band` block after `bitrelay start`).
+- **MakeCode ([pxt-bitrelay](https://github.com/joncloud-dev/pxt-bitrelay) `bitrelay.ts`):** `group` is already an optional parameter on `bitrelay start class <code...> [group <0..255>]`. `band` is fixed at `7` (can be overridden today by calling MakeCode's `radio set frequency band` block after `bitrelay start`).
 - **Gateway (`gateway/nrf93m1/mbit_radio/`):** `CONFIG_APP_MBIT_RADIO_GROUP` (`0`) and `CONFIG_APP_MBIT_RADIO_BAND` (`7`) are compile-time defaults. Hot-switching exists in the driver (`mbit_radio_set_group` / `mbit_radio_set_band`) and serial shell (`mbit group`, `mbit band`), but changes do **not** persist across reboots and are not wired to the cloud shadow.
 
 #### What to build
