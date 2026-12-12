@@ -7,6 +7,8 @@ COPY server/pb_hooks /pb_hooks
 COPY server/pb_migrations /pb_migrations
 COPY server/pb_public /pb_public
 
+# Only school members may relay frames through the browser USB bridge.
 ENV PB_HOOKS_DIR="/pb_hooks" \
     PB_JS_MIGRATIONS_DIR="/pb_migrations" \
-    PB_PUBLIC_DIR="/pb_public"
+    PB_PUBLIC_DIR="/pb_public" \
+    MICROBIT_RELAY_RULE="@collection.memberships.user ?= @request.auth.id"

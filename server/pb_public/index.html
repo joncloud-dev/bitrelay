@@ -406,10 +406,18 @@ async function loadClass() {
 
   const kids = await pbList("devices", {
     filter: "microbit_class = " + pbQuote(cls.id), sort: "hw_id",
-    fields: "id,hw_id,mb_serial,mb_generation,last_seen,last_gateway,status",
+    fields: "id,hw_id,mb_serial,mb_generation,last_seen,last_gateway,last_bridge,status",
   });
 
   const gwById = Object.fromEntries(state.gateways.map(g => [g.device, g.label || g.hw_id]));
+  const me = (BitrelayAuth.load() || {}).record;
+  // last_gateway: cellular gateway (CoAP /g); last_bridge: a teacher's browser
+  // USB bridge (POST /api/microbit/relay). The server sets one and clears the other.
+  const relayLabel = k => {
+    if (k.last_bridge) return "USB bridge" + (me && me.id === k.last_bridge ? " (you)" : "");
+    if (k.last_gateway) return gwById[k.last_gateway] || k.last_gateway.slice(0, 8);
+    return "—";
+  };
   const latest = {};
   state.shadows = {};
   if (kids.length) {
@@ -434,7 +442,7 @@ async function loadClass() {
     "</div>";
 
   if (!kids.length) {
-    html += '<div class="empty">No micro:bits yet. They appear after their first verified frame through a gateway.</div>';
+    html += '<div class="empty">No micro:bits yet. They appear after their first verified frame through a gateway or USB bridge.</div>';
   } else {
     html += '<div style="overflow-x:auto"><table class="t"><thead><tr>' +
       "<th>Device</th><th>Serial</th><th class=num>Gen</th><th>Last seen</th><th>Latest reading</th><th>Gateway</th><th>Commands</th><th></th>" +
@@ -444,7 +452,7 @@ async function loadClass() {
         const r = latest[k.id];
         const reading = r && r.data && typeof r.data === "object"
           ? Object.entries(r.data).map(([n, v]) => esc(n) + " = " + esc(v)).join(", ") : "—";
-        const gw = k.last_gateway ? (gwById[k.last_gateway] || k.last_gateway.slice(0, 8)) : "—";
+        const gw = relayLabel(k);
         return "<tr>" +
           '<td class="mono">' + esc(k.hw_id) + "</td>" +
           '<td class="mono">' + (typeof k.mb_serial === "number" ? (k.mb_serial >>> 0).toString(16).padStart(8, "0") : "—") + "</td>" +

@@ -70,6 +70,8 @@ routerAdd("GET", "/api/bitrelay/config", (e) => {
   return e.json(200, {
     single_tenant: singleTenant,
     signup_open: !singleTenant || !hasAdmin,
+    // The iotcore server offers POST /api/microbit/relay (browser USB bridge).
+    bridge: true,
   });
 });
 

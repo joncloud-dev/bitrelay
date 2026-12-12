@@ -11,6 +11,8 @@ services:
       PB_HOOKS_DIR: /pb_hooks
       PB_JS_MIGRATIONS_DIR: /pb_migrations
       PB_PUBLIC_DIR: /pb_public
+      # Only school members may relay frames through the browser USB bridge.
+      MICROBIT_RELAY_RULE: "@collection.memberships.user ?= @request.auth.id"
     ports:
       - "8090:8090/tcp"
       - "5683:5683/udp"
