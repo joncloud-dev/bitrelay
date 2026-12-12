@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Class dashboard</title>
+<!--
+  Starter dashboard for the micro:bit class data API (/api/v1/llms.txt).
+  One self-contained file: save it anywhere and open it in a browser, or ask
+  Claude / ChatGPT to change it. Paste a class API key (brk_…) into the field.
+-->
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f6f7f9, #0f141b); --card: light-dark(#fff, #171e27);
+    --ink: light-dark(#14202b, #e6edf3); --muted: light-dark(#5f6b78, #8b97a6); --line: light-dark(#dde2e8, #2a3542);
+    --ok: #1fa37a; --off: light-dark(#b9c1ca, #4a5562); --accent: #2f7de1; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 20px; margin: 0 12px 0 0; }
+  header .grow { flex: 1; }
+  input, select, button { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-height: 40px; }
+  button { cursor: pointer; }
+  #key { width: 19em; }
+  #msg { padding: 10px 18px; color: var(--muted); }
+  #msg.err { color: #d64545; }
+  main { padding: 0 18px 30px; max-width: 1400px; margin: 0 auto; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 8px 0 18px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; border-left: 6px solid var(--ok); }
+  .tile.off { border-left-color: var(--off); opacity: .6; }
+  .tile .n { font-weight: 650; letter-spacing: .5px; }
+  .tile .v { font-size: 40px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .tile .t { font-size: 13px; color: var(--muted); }
+  #chartWrap { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  svg { width: 100%; height: 320px; display: block; }
+  #legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; margin-top: 8px; }
+  #legend span::before { content: ""; display: inline-block; width: 12px; height: 4px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Class dashboard</h1>
+  <label>Reading <select id="reading"></select></label>
+  <label>Last <select id="range"><option value="10m">10 min</option><option value="30m" selected>30 min</option><option value="2h">2 h</option><option value="24h">24 h</option></select></label>
+  <div class="grow"></div>
+  <input id="key" type="password" placeholder="Paste API key (brk_…)" autocomplete="off" />
+</header>
+<div id="msg">Paste the class API key from the Bitrelay teacher page.</div>
+<main>
+  <div id="tiles"></div>
+  <div id="chartWrap"><svg id="chart" role="img" aria-label="Readings over time"></svg><div id="legend"></div></div>
+</main>
+<script>
+{
+  // Same server when served from it; otherwise edit this line.
+  const BASE = location.protocol.startsWith("http") ? location.origin : "https://bitrelay.fly.dev";
+  const COLORS = ["#2f7de1", "#e8590c", "#1fa37a", "#c2255c", "#7048e8", "#d9a400", "#0c8599", "#5c940d", "#862e9c", "#495057"];
+  const $ = id => document.getElementById(id);
+  const S = { devices: [], series: {}, reading: "", es: null, lastTs: null };
+
+  const keyEl = $("key");
+  try { keyEl.value = localStorage.getItem("brk") || ""; } catch {}
+  const key = () => keyEl.value.trim();
+
+  function say(text, err) { $("msg").textContent = text; $("msg").className = err ? "err" : ""; }
+
+  async function api(path) {
+    const r = await fetch(BASE + path, { headers: { Authorization: "Bearer " + key() } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ? j.error.message + " — " + j.error.hint : "HTTP " + r.status);
+    return j;
+  }
+
+  function fmt(v) { return typeof v === "number" ? (Math.round(v * 10) / 10).toString() : String(v); }
+
+  function renderTiles() {
+    const box = $("tiles");
+    box.textContent = "";
+    for (const d of S.devices) {
+      const t = document.createElement("div");
+      t.className = "tile" + (d.online ? "" : " off");
+      const l = d.latest[S.reading];
+      const n = document.createElement("div"); n.className = "n"; n.textContent = d.name;
+      const v = document.createElement("div"); v.className = "v"; v.textContent = l ? fmt(l.value) : "–";
+      const s = document.createElement("div"); s.className = "t";
+      s.textContent = d.online ? "online" : d.last_seen ? "last seen " + new Date(d.last_seen).toLocaleTimeString() : "never seen";
+      t.append(n, v, s);
+      box.append(t);
+    }
+  }
+
+  function draw() {
+    const svg = $("chart"), W = svg.clientWidth || 800, H = 320, P = { l: 44, r: 10, t: 10, b: 26 };
+    const names = Object.keys(S.series).sort();
+    const pts = names.flatMap(n => S.series[n]);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.textContent = "";
+    $("legend").textContent = "";
+    if (!pts.length) return;
+    const t0 = Math.min(...pts.map(p => p.t)), t1 = Math.max(Date.now(), ...pts.map(p => p.t));
+    let v0 = Math.min(...pts.map(p => p.v)), v1 = Math.max(...pts.map(p => p.v));
+    if (v0 === v1) { v0 -= 1; v1 += 1; }
+    const x = t => P.l + (t - t0) / Math.max(1, t1 - t0) * (W - P.l - P.r);
+    const y = v => H - P.b - (v - v0) / (v1 - v0) * (H - P.t - P.b);
+    const ns = "http://www.w3.org/2000/svg";
+    const el = (tag, attrs, text) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.append(e); };
+    for (let i = 0; i <= 4; i++) {
+      const v = v0 + (v1 - v0) * i / 4;
+      el("line", { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: "currentColor", "stroke-opacity": .12 });
+      el("text", { x: P.l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 12, fill: "currentColor", "fill-opacity": .6 }, fmt(v));
+    }
+    for (const t of [t0, (t0 + t1) / 2, t1]) {
+      el("text", { x: x(t), y: H - 6, "text-anchor": t === t0 ? "start" : t === t1 ? "end" : "middle", "font-size": 12, fill: "currentColor", "fill-opacity": .6 },
+        new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    }
+    names.forEach((n, i) => {
+      const c = COLORS[i % COLORS.length];
+      const d = S.series[n].map((p, j) => (j ? "L" : "M") + x(p.t).toFixed(1) + " " + y(p.v).toFixed(1)).join(" ");
+      el("path", { d, fill: "none", stroke: c, "stroke-width": 2.5, "stroke-linejoin": "round" });
+      const s = document.createElement("span"); s.style.setProperty("--c", c); s.textContent = n;
+      $("legend").append(s);
+    });
+  }
+
+  function addReading(r) {
+    if (r.name !== S.reading || typeof r.value !== "number") return;
+    (S.series[r.device_name] ??= []).push({ t: new Date(r.ts).getTime(), v: r.value });
+    const cut = Date.now() - rangeMs();
+    for (const n in S.series) S.series[n] = S.series[n].filter(p => p.t >= cut);
+    if (!S.lastTs || r.ts > S.lastTs) S.lastTs = r.ts;
+  }
+
+  function rangeMs() { const v = $("range").value, n = parseFloat(v); return n * (v.endsWith("h") ? 3600e3 : 60e3); }
+
+  async function loadHistory(since) {
+    let cursor = "", pages = 0;
+    do {
+      const p = await api("/api/v1/readings?name=" + encodeURIComponent(S.reading) + "&since=" + encodeURIComponent(since) + "&limit=5000" + (cursor ? "&cursor=" + cursor : ""));
+      p.items.forEach(addReading);
+      cursor = p.next_cursor || "";
+    } while (cursor && ++pages < 10);
+  }
+
+  async function start() {
+    if (S.es) { S.es.close(); S.es = null; }
+    if (!key()) { say("Paste the class API key from the Bitrelay teacher page."); return; }
+    try {
+      say("Loading…");
+      const idx = await api("/api/v1");
+      const names = [...new Set(idx.classes.flatMap(c => c.reading_names))].sort();
+      $("title").textContent = idx.classes.map(c => c.name).join(", ") || "Class dashboard";
+      const sel = $("reading"), keep = S.reading || sel.value;
+      sel.textContent = "";
+      for (const n of names) { const o = document.createElement("option"); o.value = o.textContent = n; sel.append(o); }
+      S.reading = names.includes(keep) ? keep : names.includes("temp") ? "temp" : names[0] || "";
+      sel.value = S.reading;
+      S.devices = (await api("/api/v1/devices")).items;
+      S.series = {};
+      if (S.reading) await loadHistory($("range").value);
+      renderTiles(); draw();
+      say(S.devices.length ? S.devices.filter(d => d.online).length + " of " + S.devices.length + " micro:bits online · live" : "No micro:bits in this class yet.");
+      openStream();
+    } catch (e) { say(e.message, true); }
+  }
+
+  function openStream() {
+    const es = new EventSource(BASE + "/api/v1/stream?key=" + encodeURIComponent(key()));
+    S.es = es;
+    let wasDown = false;
+    es.addEventListener("hello", () => {
+      if (wasDown) {
+        say("Live again.");
+        if (S.lastTs) loadHistory(S.lastTs).then(draw).catch(() => {});
+      }
+      wasDown = false;
+    });
+    es.addEventListener("reading", ev => {
+      const r = JSON.parse(ev.data);
+      const d = S.devices.find(d => d.id === r.device);
+      if (d) { d.latest[r.name] = { value: r.value, ts: r.ts }; d.online = true; d.last_seen = r.ts; }
+      else refreshDevices();
+      addReading(r);
+      renderTiles(); draw();
+    });
+    es.onerror = () => { wasDown = true; say("Reconnecting…"); };
+  }
+
+  async function refreshDevices() {
+    try { S.devices = (await api("/api/v1/devices")).items; renderTiles(); } catch {}
+  }
+
+  keyEl.addEventListener("change", () => { try { localStorage.setItem("brk", key()); } catch {} start(); });
+  $("reading").addEventListener("change", () => { S.reading = $("reading").value; start(); });
+  $("range").addEventListener("change", start);
+  new ResizeObserver(draw).observe($("chart"));
+  setInterval(refreshDevices, 30000); // online/offline status
+  start();
+}
+</script>
+</body>
+</html>

@@ -72,6 +72,9 @@ routerAdd("GET", "/api/bitrelay/config", (e) => {
     signup_open: !singleTenant || !hasAdmin,
     // The iotcore server offers POST /api/microbit/relay (browser USB bridge).
     bridge: true,
+    // The iotcore server offers the class data API (/api/v1, keys via
+    // /api/microbit/keys) for teacher-built dashboards.
+    class_api: true,
   });
 });
 
