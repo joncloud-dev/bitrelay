@@ -72,6 +72,21 @@ frames clear both `last_gateway` and `last_bridge`.
 
 ## Phase 2 — Bridge micro:bit + host script
 
+**Status 2026-12-12: DONE. Gate passed on bitrelay.fly.dev: student V2 (example, real class code) →
+bridge V2 → `test/bridge-host.py` with a teacher token: every 20 s `temp` uplink got a 17 B `'K'` in
+95–200 ms, telemetry rows stored, `devices.last_bridge` = teacher, `last_gateway` empty; shadow
+`msg="hi"`, `led=1` came down in a 39 B `'K'`, student acked at once (reported = desired, v2).**
+Earlier: raw loopback on two V2s.
+`bridge.ts` (`bitrelay.bridge()`, group "Bridge") + C++ shims `_bridgeRead/_bridgeRssi/_bridgeSend`
+in `bitrelay.cpp`: `radio.readRawPacket` zero-pads to the max packet size and drops the length, but
+the server needs the exact `'J'` length (no length field in the ciphertext), so the bridge reads CODAL
+`datagram.recv()` directly. CODAL caps a datagram at 61 B (= `JC_FRAME_MAX` = server `MaxFrame`); a
+longer `K` was silently truncated, so the bridge now drops `K` > 61 B. Loopback: 7–62 B `J` frames
+exact incl. trailing zeros, `K` down, `G`/`?`/junk lines OK. `makecode/bridge/` → V2-only
+`server/pb_public/bitrelay-bridge.hex` (mbcodal; not yet deployed). `test/bridge-host.py` (pyserial +
+stdlib HTTP): 401 path checked against bitrelay.fly.dev. macOS flashing tip: `cat x.hex >
+/Volumes/MICROBIT/x.hex; sync` (plain `cp` hit DAPLink "transfer timed out").
+
 1. **micro:bit V2 only** (V1 deliberately skipped to keep one extension and one hex). New block
    `bitrelay bridge || group $group` in the existing `makecode/libs/bitrelay` extension that
    implements the line protocol with `radio.readRawPacket`, `radio.receivedPacket(SignalStrength)`,
@@ -88,6 +103,24 @@ frames clear both `last_gateway` and `last_bridge`.
 teacher UI on bitrelay.fly.dev; shadow command (`set …`) reaches the student.
 
 ## Phase 3 — Web page bridge (desktop Chrome)
+
+**Status 2026-12-12: built; macOS Chrome verified against bitrelay.fly.dev (page served from
+localhost:8765); deployed to bitrelay.fly.dev 2026-12-12 (bitrelay working tree, iotcore preview.19). Windows/ChromeOS check pending.** Served with no Cache-Control, so a stale `bridge.js` is possible after updates.
+`server/pb_public/bridge.js` (`BitrelayBridge.mount`), card `#bridgeCard` in `index.html` shown when
+`/api/bitrelay/config` says `bridge: true`; vendored `vendor/dap.umd.js` (DAPjs 2.3.0, MIT). One I/O
+loop owns the DAPLink (serial read every 15 ms when idle, writes chunked to 62 chars: DAPjs `serialWrite`
+does not split and the WebUSB transport truncates to 64 B). Batching: send as soon as idle, frames
+arriving during the one in-flight request form the next batch (≤16); queue ≤64, frames >5 min dropped;
+429/5xx/network → requeue + back-off 1→30 s; 400/401/403 → drop + hint. Class view refreshes ≤ every 15 s.
+Verified: first frame 98 ms RTT, shadow `msg="web"` delivered + acked (v3), `G 5`/`G 0` round trip,
+"Flash bridge program" over WebUSB in 16 s then auto-resume, synthetic 503 outage back-off
+1/2/4/8/16/30 s then queued frames delivered, page reload resumes without the chooser (getDevices),
+tab-hidden warning, beforeunload guard. Unplug → "unplugged" at once; replug → auto-reopen in ~9 s. Bug found on
+replug: the `G`/`?` sent on open were lost while the micro:bit booted (answer took ~7 s), so the bridge
+could stay on the wrong group; now `?` is retried every 2.5 s (≤8×) and every `I` reconciles the group
+with a `G` (verified: chosen group 2, bridge booted on 0, page moved it back to 2). Browser cache can
+serve a stale `bridge.js` after an update (seen with the test server): consider a `?v=` on the tag. Chrome throttles timers in background tabs (≥1 s, and
+intensive throttling after 5 min), hence the "keep this tab in front" warning; revisit in Phase 4.
 
 1. Teacher UI: "USB bridge" panel in `server/pb_public/index.html` (own module `bridge.js`).
    Vendored DAPjs (no CDN), `navigator.usb.requestDevice({filters:[{vendorId:0x0d28}]})`,
